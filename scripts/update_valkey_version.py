@@ -215,6 +215,23 @@ def update_files(
             if not dry_run:
                 init_path.write_text(new_init_content)
 
+    # Update README.md
+    readme_path = Path("README.md")
+    readme_content = readme_path.read_text()
+
+    readme_pattern = r"(Currently bundles Valkey )([0-9][0-9.]*[0-9])"
+    old_readme_match = re.search(readme_pattern, readme_content)
+    if valkey_version and old_readme_match:
+        old_readme_version = old_readme_match.group(2)
+        new_readme_content = re.sub(
+            readme_pattern, rf"\g<1>{valkey_version}", readme_content, count=1
+        )
+
+        if new_readme_content != readme_content:
+            updates.append(f"README.md: {old_readme_version} → {valkey_version}")
+            if not dry_run:
+                readme_path.write_text(new_readme_content)
+
     # Print summary
     if updates:
         print("Updates" + (" (DRY RUN)" if dry_run else "") + ":")
