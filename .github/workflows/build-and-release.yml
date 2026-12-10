@@ -214,7 +214,7 @@ jobs:
           retention-days: 90
 
   create-release:
-    name: Create GitHub Release
+    name: Release to GitHub and PyPI
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build-wheels, test-wheels, test-wheels-rhel8, build-sdist]
     runs-on: ubuntu-latest
@@ -299,29 +299,9 @@ jobs:
           draft: false
           prerelease: false
 
-  publish-pypi:
-    name: Publish to PyPI
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [create-release]
-    runs-on: ubuntu-latest
-    environment: prod # Requires manual approval
-
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: dist-artifacts
-
-      - name: Prepare distribution files
-        run: |
-          mkdir -p dist
-          find dist-artifacts -name "*.whl" -exec cp {} dist/ \;
-          find dist-artifacts -name "*.tar.gz" -exec cp {} dist/ \;
-          ls -lh dist/
-          echo "Total wheels: $(ls dist/*.whl | wc -l)"
-          echo "Expected: 4 wheels + 1 sdist = 5 files"
-          echo "Actual: $(ls dist/ | wc -l) files"
-
+      # Same job as the GitHub release so one prod approval covers both. If this
+      # step fails, re-running the job is safe: the release is updated in place
+      # and skip-existing ignores files already on PyPI.
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
